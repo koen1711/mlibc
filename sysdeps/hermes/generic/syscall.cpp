@@ -2,6 +2,19 @@
 #include <errno.h>
 #include <stdarg.h>
 
+#ifdef HERMES_UNIKERNEL
+#include <uapi/hermes/unikernel.h>
+#define HERMES_STR2(x) #x
+#define HERMES_STR(x) HERMES_STR2(x)
+#define HERMES_SYSCALL_INSN \
+	"lea -128(%%rsp), %%rsp\n\t" \
+	"movl $" HERMES_STR(HERMES_KCALL_ADDR) ", %%r11d\n\t" \
+	"call *%%r11\n\t" \
+	"lea 128(%%rsp), %%rsp"
+#else
+#define HERMES_SYSCALL_INSN "syscall"
+#endif
+
 #ifndef MLIBC_BUILDING_RTLD
 extern "C" long __do_syscall_ret(unsigned long ret) {
 	if (ret > -4096UL) {
@@ -30,14 +43,14 @@ using sc_word_t = __sc_word_t;
 
 sc_word_t __do_syscall0(long sc) {
 	sc_word_t ret;
-	asm volatile ("syscall" : "=a"(ret) : "a"(sc) : "rcx", "r11", "memory");
+	asm volatile (HERMES_SYSCALL_INSN : "=a"(ret) : "a"(sc) : "rcx", "r11", "memory");
 	return ret;
 }
 
 sc_word_t __do_syscall1(long sc,
 		sc_word_t arg1) {
 	sc_word_t ret;
-	asm volatile ("syscall" : "=a"(ret) :
+	asm volatile (HERMES_SYSCALL_INSN : "=a"(ret) :
 			"a"(sc),
 			"D"(arg1)
 			: "rcx", "r11", "memory");
@@ -47,7 +60,7 @@ sc_word_t __do_syscall1(long sc,
 sc_word_t __do_syscall2(long sc,
 		sc_word_t arg1, sc_word_t arg2) {
 	sc_word_t ret;
-	asm volatile ("syscall" : "=a"(ret) :
+	asm volatile (HERMES_SYSCALL_INSN : "=a"(ret) :
 			"a"(sc),
 			"D"(arg1),
 			"S"(arg2)
@@ -58,7 +71,7 @@ sc_word_t __do_syscall2(long sc,
 sc_word_t __do_syscall3(long sc,
 		sc_word_t arg1, sc_word_t arg2, sc_word_t arg3) {
 	sc_word_t ret;
-	asm volatile ("syscall" : "=a"(ret) :
+	asm volatile (HERMES_SYSCALL_INSN : "=a"(ret) :
 			"a"(sc),
 			"D"(arg1),
 			"S"(arg2),
@@ -72,7 +85,7 @@ sc_word_t __do_syscall4(long sc,
 		sc_word_t arg4) {
 	register sc_word_t arg4_reg asm("r10") = arg4;
 	sc_word_t ret;
-	asm volatile ("syscall" : "=a"(ret) :
+	asm volatile (HERMES_SYSCALL_INSN : "=a"(ret) :
 			"a"(sc),
 			"D"(arg1),
 			"S"(arg2),
@@ -88,7 +101,7 @@ sc_word_t __do_syscall5(long sc,
 	register sc_word_t arg4_reg asm("r10") = arg4;
 	register sc_word_t arg5_reg asm("r8") = arg5;
 	sc_word_t ret;
-	asm volatile ("syscall" : "=a"(ret) :
+	asm volatile (HERMES_SYSCALL_INSN : "=a"(ret) :
 			"a"(sc),
 			"D"(arg1),
 			"S"(arg2),
@@ -106,7 +119,7 @@ sc_word_t __do_syscall6(long sc,
 	register sc_word_t arg5_reg asm("r8") = arg5;
 	register sc_word_t arg6_reg asm("r9") = arg6;
 	sc_word_t ret;
-	asm volatile ("syscall" : "=a"(ret) :
+	asm volatile (HERMES_SYSCALL_INSN : "=a"(ret) :
 			"a"(sc),
 			"D"(arg1),
 			"S"(arg2),
